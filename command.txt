@@ -1,0 +1,109 @@
+====================================================================
+คู่มือคำสั่งใช้งานโปรแกรมตรวจจับคนล้มและอุบัติเหตุ (command.txt)
+สำหรับรันบน Windows PowerShell ในโฟลเดอร์โปรเจกต์ Model2
+====================================================================
+
+--------------------------------------------------------------------
+0. ตรวจสอบ Python / GPU (รันเช็กก่อนเริ่มได้)
+--------------------------------------------------------------------
+python -c "import torch, ultralytics, cv2; print('CUDA:', torch.cuda.is_available(), '| ultralytics:', ultralytics.__version__)"
+
+
+--------------------------------------------------------------------
+1. สกัด Keypoints จากคลิปวิดีโอทั้งหมด (ทำครั้งแรก หรือเมื่อเพิ่มคลิปใหม่)
+--------------------------------------------------------------------
+# 1.1 สกัดจากทุกโฟลเดอร์ (dataset_montreal + dataset_videos + dataset_custom ถ้ามี)
+python extract_keypoints.py
+
+# 1.2 ใช้โมเดล Pose ใหญ่ขึ้น + ภาพคมขึ้น (แนะนำสำหรับกล้องทางเดินยาว/สวนระยะไกล)
+python extract_keypoints.py --pose-model yolo11m-pose.pt --imgsz 960 --batch-size 16
+
+# 1.3 สกัดเฉพาะโฟลเดอร์ dataset_videos (ข้าม dataset_montreal)
+python extract_keypoints.py --no-montreal
+
+# 1.4 สกัดเฉพาะโฟลเดอร์ dataset_montreal (ข้าม dataset_videos)
+python extract_keypoints.py --no-urfd
+
+# ผลลัพธ์จะถูกบันทึกไว้ที่:
+#   - data_cache/keypoints_dataset.npz  (ข้อมูล Keypoints + BBox + Label)
+#   - data_cache/videos_metadata.csv    (ตารางสรุปช่วงล้มและ % การตรวจจับคนของแต่ละคลิป)
+
+
+--------------------------------------------------------------------
+2. เทรนโมเดลตรวจจับคนล้ม (Sequence Model: Normal vs Fall/Accident)
+--------------------------------------------------------------------
+# 2.1 เทรนแบบมาตรฐาน (สถาปัตยกรรม 1D-CNN + Bi-GRU, 50 epochs)
+python train.py
+
+# 2.2 ปรับจำนวน Epoch หรือ Batch Size เอง
+python train.py --epochs 80 --batch-size 64 --lr 0.001
+
+# 2.3 ลองเปลี่ยนสถาปัตยกรรมโมเดล (เลือกได้: cnn_gru, bilstm, tcn)
+python train.py --arch bilstm --save-path models/bilstm_fall_model.pt
+python train.py --arch tcn --save-path models/tcn_fall_model.pt
+
+# 2.4 เปลี่ยน Fold ของการแบ่ง Group Split (เลือกได้ 0 ถึง 4 เพื่อทำ Cross-Validation)
+python train.py --fold 1 --save-path models/fold1_fall_model.pt
+
+# ผลลัพธ์โมเดลที่ดีที่สุดจะบันทึกที่:
+#   - models/best_fall_model.pt
+
+
+--------------------------------------------------------------------
+3. ประเมินผลโมเดล (Confusion Matrix, Precision, Recall, F1, Event Recall)
+--------------------------------------------------------------------
+# 3.1 ประเมินบนชุด Validation ที่แยกกลุ่มไว้ (ไม่รั่วข้ามมุมกล้อง)
+python evaluate.py
+
+# 3.2 ประเมินพร้อมลองปรับค่า Threshold เอง (เช่น ลดเป็น 0.45 เพื่อให้จับล้มไวขึ้น)
+python evaluate.py --threshold 0.45
+
+# 3.3 ประเมินกับไฟล์โมเดลอื่นที่เทรนไว้
+python evaluate.py --model-path models/bilstm_fall_model.pt
+
+# 3.4 ดูผล Event-level กับวิดีโอทุกคลิปใน Dataset
+python evaluate.py --all
+
+# รายงานผลจะถูกบันทึกไว้ที่:
+#   - eval_results/evaluation_report.txt
+
+
+--------------------------------------------------------------------
+4. รันโปรแกรมตรวจจับคนล้ม (Video / Webcam / กล้องวงจรปิด RTSP)
+   กดปุ่ม 'q' บนหน้าต่างวิดีโอเพื่อปิดโปรแกรม
+--------------------------------------------------------------------
+# 4.1 ทดสอบกับคลิปคนล้ม (เปิดหน้าต่างแสดงผลสด)
+python detect.py --source dataset_videos/fall-01-cam0-rgb.mp4
+
+# 4.2 ทดสอบกับคลิปกิจวัตรปกติ (เช็กว่าไม่แจ้งเตือนมั่ว)
+python detect.py --source dataset_videos/adl-04-cam0-rgb.mp4
+
+# 4.3 ทดสอบกับคลิปมุมกล้องสูง Montreal พร้อมบันทึกวิดีโอผลลัพธ์เป็นไฟล์ .mp4
+python detect.py --source dataset_montreal/fall-mtl-01.avi --save output_fall_mtl01.mp4
+
+# 4.4 รันแบบไม่เปิดหน้าต่าง (Headless) เพื่อบันทึกไฟล์วิดีโออย่างเดียว
+python detect.py --source dataset_videos/fall-01-cam0-rgb.mp4 --save output_fall01.mp4 --no-show
+
+# 4.5 รันตรวจจับสดจากกล้อง Webcam ของเครื่อง
+python detect.py --source 0
+
+# 4.6 รันตรวจจับสดจากกล้องวงจรปิด (RTSP) โหมดทางเดินยาว/สวน (แนะนำ yolo11m-pose + imgsz 960)
+python detect.py --source "rtsp://username:password@192.168.1.100:554/stream1" --pose-model yolo11m-pose.pt --imgsz 960
+
+# 4.7 เปลี่ยน Tracker เป็น ByteTrack (เร็วขึ้น) หรือปรับ Threshold (แนะนำ 0.55-0.65 ลดแจ้งเตือนมั่ว)
+python detect.py --source dataset_videos/fall-01-cam0-rgb.mp4 --tracker bytetrack.yaml --threshold 0.60
+
+
+--------------------------------------------------------------------
+5. วิธีเพิ่มคลิปวิดีโอใหม่ของตัวเอง (เช่น โดนผลักล้ม, ตกรถเข็น, คนสวน)
+--------------------------------------------------------------------
+1) สร้างโฟลเดอร์ตามโครงสร้างนี้:
+   dataset_custom/
+     ├── fall/     (วางคลิปคนล้ม/โดนผลัก/เข่าทรุด/ตกรถเข็น)
+     └── normal/   (วางคลิปเดินปกติ/ก้มเก็บของ/คนสวนนั่งยอง)
+   (หรือวางไฟล์ annotations.csv ที่มีคอลัมน์ video_name,start_fall,end_fall,notes ใน dataset_custom/)
+
+2) รันสกัด Keypoints ใหม่ แล้วเทรน + ประเมินผลได้เลย:
+python extract_keypoints.py
+python train.py
+python evaluate.py

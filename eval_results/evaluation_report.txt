@@ -1,0 +1,53 @@
+==============================================================================
+FALL DETECTION EVALUATION REPORT — HELD-OUT VALIDATION (23 groups, 23 videos)
+Checkpoint: C:\Users\poonn\OneDrive\Desktop\Model2\models\best_fall_model.pt | Arch: cnn_gru | Threshold: 0.60
+==============================================================================
+
+[1] Window-Level Metrics:
+  Total Windows : 397 (Normal=282, Fall=115)
+  Precision     : 0.9346
+  Recall        : 0.8696
+  F1-Score      : 0.9009
+  ROC-AUC       : 0.9853
+  PR-AUC        : 0.9639
+  Confusion Matrix (rows=True [Normal, Fall], cols=Pred [Normal, Fall]):
+    [[  275,     7],
+     [   15,   100]]
+
+              precision    recall  f1-score   support
+
+      Normal       0.95      0.98      0.96       282
+        Fall       0.93      0.87      0.90       115
+
+    accuracy                           0.94       397
+   macro avg       0.94      0.92      0.93       397
+weighted avg       0.94      0.94      0.94       397
+
+[2] Event / Video-Level Metrics (Sequence Model + Layer-2 State Machine):
+  Fall Videos Detected : 15 / 16 (Event Recall = 93.8%)
+  ADL Videos Clean     : 6 / 7 (False Alarm Rate = 14.3%)
+
+Per-Video Breakdown:
+  urfd     | adl-07-cam0-rgb.mp4      | true=ADL  | max_p=0.001 | state=NORMAL           | PASS (Normal)
+  urfd     | adl-11-cam0-rgb.mp4      | true=ADL  | max_p=0.921 | state=FALL_ALERT       | FALSE ALARM
+  urfd     | adl-14-cam0-rgb.mp4      | true=ADL  | max_p=0.002 | state=NORMAL           | PASS (Normal)
+  urfd     | adl-17-cam0-rgb.mp4      | true=ADL  | max_p=0.596 | state=NORMAL           | PASS (Normal)
+  urfd     | adl-23-cam0-rgb.mp4      | true=ADL  | max_p=0.266 | state=NORMAL           | PASS (Normal)
+  urfd     | adl-24-cam0-rgb.mp4      | true=ADL  | max_p=0.001 | state=NORMAL           | PASS (Normal)
+  urfd     | adl-29-cam0-rgb.mp4      | true=ADL  | max_p=0.018 | state=NORMAL           | PASS (Normal)
+  urfd     | fall-04-cam0-rgb.mp4     | true=FALL | max_p=0.983 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-07-cam0-rgb.mp4     | true=FALL | max_p=0.982 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-08-cam0-rgb.mp4     | true=FALL | max_p=0.975 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-09-cam0-rgb.mp4     | true=FALL | max_p=0.979 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-11-cam0-rgb.mp4     | true=FALL | max_p=0.975 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-12-cam0-rgb.mp4     | true=FALL | max_p=0.979 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-15-cam0-rgb.mp4     | true=FALL | max_p=0.961 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-18-cam0-rgb.mp4     | true=FALL | max_p=0.975 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-20-cam0-rgb.mp4     | true=FALL | max_p=0.932 | state=FALL_RECOVERED   | PASS (Detected)
+  urfd     | fall-21-cam0-rgb.mp4     | true=FALL | max_p=0.948 | state=NORMAL           | MISS (False Neg)
+  urfd     | fall-22-cam0-rgb.mp4     | true=FALL | max_p=0.981 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-23-cam0-rgb.mp4     | true=FALL | max_p=0.969 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-24-cam0-rgb.mp4     | true=FALL | max_p=0.978 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-26-cam0-rgb.mp4     | true=FALL | max_p=0.977 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-29-cam0-rgb.mp4     | true=FALL | max_p=0.948 | state=FALL_ALERT       | PASS (Detected)
+  urfd     | fall-30-cam0-rgb.mp4     | true=FALL | max_p=0.967 | state=FALL_ALERT       | PASS (Detected)
